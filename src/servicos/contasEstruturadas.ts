@@ -115,17 +115,37 @@ export async function carregarContasEstruturadas() {
   const banco = cliente();
   if (!banco) return null;
 
-  const { data, error } = await banco
-    .from("contas_financeiras")
-    .select("*")
-    .order("vencimento", {
-      ascending: true,
-    });
+  const tamanhoPagina = 1000;
+  const registros: ContaBanco[] = [];
+  let inicio = 0;
 
-  if (error) throw error;
-  return (data as ContaBanco[]).map(
-    paraConta
-  );
+  while (true) {
+    const { data, error } = await banco
+      .from("contas_financeiras")
+      .select("*")
+      .order("vencimento", {
+        ascending: true,
+      })
+      .order("id", {
+        ascending: true,
+      })
+      .range(
+        inicio,
+        inicio + tamanhoPagina - 1
+      );
+
+    if (error) throw error;
+
+    const pagina = (data ?? []) as ContaBanco[];
+    registros.push(...pagina);
+
+    if (pagina.length < tamanhoPagina) {
+      break;
+    }
+    inicio += tamanhoPagina;
+  }
+
+  return registros.map(paraConta);
 }
 
 export async function salvarContaEstruturada(
