@@ -753,6 +753,24 @@ function Contas({ tipo, onBaixar, onEstornar, usuarioAtual, onAbrirCaixa, contaI
       0
     );
 
+  const valorTotalFiltrado = contasFiltradas.reduce(
+    (total, item) => total + totalConta(item),
+    0
+  );
+  const saldoAbertoFiltrado = contasFiltradas
+    .filter(contaEmAberto)
+    .reduce(
+      (total, item) => total + saldoConta(item),
+      0
+    );
+  const valorRealizadoFiltrado = contasFiltradas.reduce(
+    (total, item) =>
+      total +
+      (item.valorPago ??
+        (contaConcluida(item) ? totalConta(item) : 0)),
+    0
+  );
+
   const categoriasFormulario =
     tipo === "receber"
       ? configuracoes.tiposEntrada
@@ -981,6 +999,31 @@ function Contas({ tipo, onBaixar, onEstornar, usuarioAtual, onAbrirCaixa, contaI
           <button onClick={limparFiltros} style={estilos.botaoSecundario}>Limpar filtros</button>
           <button onClick={exportarExcel} style={estilos.botaoExcel}>Exportar resultado para Excel</button>
         </div>
+
+        <section style={{ ...estilos.cardsResumo, marginTop: 18, marginBottom: 18 }}>
+          <CardResumo
+            titulo="Resultados filtrados"
+            valor={String(contasFiltradas.length)}
+            detalhe="conta(s) encontrada(s)"
+          />
+          <CardResumo
+            titulo="Valor total filtrado"
+            valor={moeda(valorTotalFiltrado)}
+            detalhe="valor das contas exibidas"
+          />
+          <CardResumo
+            titulo="Saldo em aberto"
+            valor={moeda(saldoAbertoFiltrado)}
+            detalhe="restante a liquidar"
+            destaque="amarelo"
+          />
+          <CardResumo
+            titulo={tipo === "receber" ? "Recebido nos resultados" : "Pago nos resultados"}
+            valor={moeda(valorRealizadoFiltrado)}
+            detalhe="valores já liquidados"
+            destaque="verde"
+          />
+        </section>
 
         {!contasDaPagina.length ? (
           <div style={estilos.vazio}>Nenhuma conta encontrada para os filtros selecionados.</div>
