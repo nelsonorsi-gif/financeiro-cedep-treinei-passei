@@ -178,6 +178,10 @@ type ResumoBanco = {
 
   entradas: number;
 
+  entradasPix: number;
+
+  entradasCartao: number;
+
   saidas: number;
 
   saidasPessoais: number;
@@ -617,13 +621,29 @@ const agruparBancoOuCartao = (valor: string) => {
   const ehCartao =
     chave.includes("CARTAO") ||
     /(^|\s)C\.?\s*(CREDITO|DEBITO)(\s|$)/.test(chave);
+  const ehPixInfinity =
+    chave.includes("PIX") &&
+    (chave.includes("INFINITY") || chave.includes("MAQUINA"));
+  const ehInfinity =
+    ehCartao ||
+    ehPixInfinity ||
+    chave === "INFINITY" ||
+    chave === "INFINITY PAY" ||
+    chave === "INFINITYPAY";
 
-  return ehCartao
-    ? { chave: "CARTOES", nome: "Cartões" }
-    : {
-        chave,
-        nome: chave === "NAO INFORMADO" ? "Não informado" : texto.toLocaleUpperCase("pt-BR"),
-      };
+  if (ehInfinity) {
+    return {
+      chave: "INFINITY_PAY",
+      nome: "INFINITY PAY",
+      modalidade: ehCartao ? "Cartão" : ehPixInfinity ? "Pix" : "Outros",
+    };
+  }
+
+  return {
+    chave,
+    nome: chave === "NAO INFORMADO" ? "Não informado" : texto.toLocaleUpperCase("pt-BR"),
+    modalidade: "Outros",
+  };
 };
 
 function App() {
@@ -1723,6 +1743,8 @@ function App() {
           chave: grupo.chave,
           nome: grupo.nome,
           entradas: 0,
+          entradasPix: 0,
+          entradasCartao: 0,
           saidas: 0,
           saidasPessoais: 0,
           investimentos: 0,
@@ -1733,6 +1755,11 @@ function App() {
         };
 
         atual.entradas += lancamento.entrada;
+        if (grupo.modalidade === "Pix") {
+          atual.entradasPix += lancamento.entrada;
+        } else if (grupo.modalidade === "Cartão") {
+          atual.entradasCartao += lancamento.entrada;
+        }
         atual.saidas += lancamento.saida;
         atual.quantidade += 1;
         atual.saldo = atual.entradas - atual.saidas - atual.saidasPessoais;
@@ -1746,6 +1773,8 @@ function App() {
           chave: grupo.chave,
           nome: grupo.nome,
           entradas: 0,
+          entradasPix: 0,
+          entradasCartao: 0,
           saidas: 0,
           saidasPessoais: 0,
           investimentos: 0,
@@ -1765,6 +1794,8 @@ function App() {
           chave: grupo.chave,
           nome: grupo.nome,
           entradas: 0,
+          entradasPix: 0,
+          entradasCartao: 0,
           saidas: 0,
           saidasPessoais: 0,
           investimentos: 0,
@@ -4807,7 +4838,7 @@ function App() {
                             estilos.iconeBanco
                           }
                         >
-                          {banco.chave === "CARTOES" ? "💳" : "🏦"}
+                          {banco.chave === "INFINITY_PAY" ? "💳" : "🏦"}
                         </div>
 
                         <h2>
@@ -4834,6 +4865,19 @@ function App() {
                             banco.entradas
                           )}
                         />
+
+                        {banco.chave === "INFINITY_PAY" && (
+                          <>
+                            <ResumoBancoLinha
+                              nome="Recebido por Pix"
+                              valor={moeda(banco.entradasPix)}
+                            />
+                            <ResumoBancoLinha
+                              nome="Recebido por cartões"
+                              valor={moeda(banco.entradasCartao)}
+                            />
+                          </>
+                        )}
 
                         <ResumoBancoLinha
                           nome="Saídas"
