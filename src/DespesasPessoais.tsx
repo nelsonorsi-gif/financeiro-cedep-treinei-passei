@@ -43,7 +43,13 @@ const pagamentosPadrao = [
   "Cartão parcelado",
 ];
 
-const hoje = () => new Date().toISOString().slice(0, 10);
+const hoje = () => {
+  const data = new Date();
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, "0");
+  const dia = String(data.getDate()).padStart(2, "0");
+  return `${ano}-${mes}-${dia}`;
+};
 const mesAtual = () => hoje().slice(0, 7);
 const competenciaDaData = (data: string) => data.slice(0, 7).split("-").reverse().join("/");
 
